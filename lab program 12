@@ -1,0 +1,100 @@
+
+import math
+
+# Alpha-Beta Pruning Algorithm
+def alpha_beta(depth, node, maximizing_player,
+               values, alpha, beta, max_depth):
+
+    # If leaf node is reached
+    if depth == max_depth:
+        return values[node]
+
+    if maximizing_player:
+        best = -math.inf
+
+        for i in range(2):
+            val = alpha_beta(
+                depth + 1,
+                node * 2 + i,
+                False,
+                values,
+                alpha,
+                beta,
+                max_depth
+            )
+
+            best = max(best, val)
+            alpha = max(alpha, best)
+
+            # Beta pruning
+            if beta <= alpha:
+                print("Pruned branch at node:", node)
+                break
+
+        return best
+
+    else:
+        best = math.inf
+
+        for i in range(2):
+            val = alpha_beta(
+                depth + 1,
+                node * 2 + i,
+                True,
+                values,
+                alpha,
+                beta,
+                max_depth
+            )
+
+            best = min(best, val)
+            beta = min(beta, best)
+
+            # Alpha pruning
+            if beta <= alpha:
+                print("Pruned branch at node:", node)
+                break
+
+        return best
+
+
+# Main function
+def run_test_case(test_number):
+
+    print("\n================================")
+    print("TEST CASE", test_number)
+    print("================================")
+
+    depth = int(input("Enter depth of tree: "))
+
+    total_nodes = 2 ** depth
+
+    print("Enter", total_nodes, "leaf node values:")
+
+    values = []
+
+    for i in range(total_nodes):
+        value = int(input("Leaf " + str(i + 1) + ": "))
+        values.append(value)
+
+    print("\nLeaf Values:", values)
+
+    result = alpha_beta(
+        0, 0, True,
+        values,
+        -math.inf,
+        math.inf,
+        depth
+    )
+
+    print("\nOptimal Value:", result)
+
+
+# Execute all 5 test cases
+print("ALPHA-BETA PRUNING ALGORITHM")
+print("============================")
+
+for i in range(1, 6):
+    run_test_case(i)
+
+print("\nAll 5 test cases completed!")

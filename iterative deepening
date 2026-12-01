@@ -1,0 +1,58 @@
+
+def depth_limited_search(node, goal, graph, limit, path):
+    if node == goal:
+        return path + [node]
+
+    if limit == 0:
+        return None
+
+    for child in graph.get(node, []):
+        if child not in path:
+            result = depth_limited_search(
+                child, goal, graph, limit - 1, path + [node]
+            )
+
+            if result is not None:
+                return result
+
+    return None
+
+
+def iterative_deepening_search(initial, goal, graph, maximum_depth):
+    for depth in range(maximum_depth + 1):
+        result = depth_limited_search(
+            initial, goal, graph, depth, []
+        )
+
+        if result is not None:
+            print("Goal found!")
+            print("Solution Path:", " -> ".join(result))
+            print("Depth:", len(result) - 1)
+            print("Depth Limit:", depth)
+            return
+
+    print("Goal not found within the specified maximum depth.")
+
+
+# Input
+initial = input("Enter initial state: ")
+goal = input("Enter goal state: ")
+maximum_depth = int(input("Enter maximum depth: "))
+
+n = int(input("Enter number of nodes: "))
+graph = {}
+
+print("Enter each node and its children separated by spaces.")
+print("Enter - if the node has no children.")
+
+for _ in range(n):
+    data = input().split()
+    node = data[0]
+
+    if len(data) == 1 or data[1] == "-":
+        graph[node] = []
+    else:
+        graph[node] = data[1:]
+
+# Perform IDS
+iterative_deepening_search(initial, goal, graph, maximum_depth)

@@ -1,0 +1,175 @@
+
+import re
+
+# Unification function
+def unify(pattern, fact, substitution=None):
+    if substitution is None:
+        substitution = {}
+
+    p_name, p_args = parse_atom(pattern)
+    f_name, f_args = parse_atom(fact)
+
+    if p_name != f_name or len(p_args) != len(f_args):
+        return None
+
+    for p, f in zip(p_args, f_args):
+        if p in substitution:
+            if substitution[p] != f:
+                return None
+        elif p.islower():
+            substitution[p] = f
+        elif p != f:
+            return None
+
+    return substitution
+
+
+# Parse predicate and arguments
+def parse_atom(atom):
+    match = re.match(r'(\w+)\((.*?)\)', atom.strip())
+
+    if not match:
+        raise ValueError("Invalid predicate: " + atom)
+
+    name = match.group(1)
+    args = [x.strip() for x in match.group(2).split(",")]
+
+    return name, args
+
+
+# Apply substitution
+def apply_substitution(expression, substitution):
+    for var, value in substitution.items():
+        expression = re.sub(
+            r'\b' + re.escape(var) + r'\b',
+            value,
+            expression
+        )
+    return expression
+
+
+# Find matches for rule premises
+def find_matches(premises, facts):
+    substitutions = [{}]
+
+    for premise in premises:
+        updated = []
+
+        for theta in substitutions:
+            current = apply_substitution(premise, theta)
+
+            for fact in facts:
+                result = unify(current, fact, theta.copy())
+
+                if result is not None:
+                    updated.append(result)
+
+        substitutions = updated
+
+        if not substitutions:
+            break
+
+    return substitutions
+
+
+# Forward chaining algorithm
+def forward_chain(facts, rules, query):
+
+    known_facts = list(facts)
+    derived_facts = []
+
+    print("\nInitial Facts:", known_facts)
+    print("Query:", query)
+
+    # Check whether query is already present
+    if query in known_facts:
+        print("\nPROVED")
+        print("Reason: Query is already present in facts.")
+        return
+
+    while True:
+        new_fact_added = False
+
+        for premises, conclusion in rules:
+
+            substitutions = find_matches(premises, known_facts)
+
+            for theta in substitutions:
+
+                new_fact = apply_substitution(conclusion, theta)
+
+                if new_fact not in known_facts:
+
+                    known_facts.append(new_fact)
+                    derived_facts.append(new_fact)
+
+                    print("\nApplied Rule:", premises, "->", conclusion)
+                    print("Substitution:", theta)
+                    print("Derived Fact:", new_fact)
+
+                    new_fact_added = True
+
+                    if new_fact == query:
+                        print("\nPROVED")
+                        print("Derived Facts:", derived_facts)
+                        return
+
+        if not new_fact_added:
+            break
+
+    if query in known_facts:
+        print("\nPROVED")
+    else:
+        print("\nNOT PROVED")
+        print("Reason: No rule derives the given query.")
+
+    print("Derived Facts:", derived_facts)
+
+
+# Read facts from user
+def read_facts():
+    n = int(input("Enter number of facts: "))
+    facts = []
+
+    for i in range(n):
+        facts.append(input("Enter fact " + str(i+1) + ": ").strip())
+
+    return facts
+
+
+# Read rules from user
+def read_rules():
+    n = int(input("Enter number of rules: "))
+    rules = []
+
+    for i in range(n):
+        print("\nRule", i+1)
+        premises = input("Enter premises (use & between premises): ")
+        conclusion = input("Enter conclusion: ")
+
+        premises = [p.strip() for p in premises.split("&")]
+
+        rules.append((premises, conclusion.strip()))
+
+    return rules
+
+
+# Main program
+print("====================================")
+print(" FIRST ORDER LOGIC - FORWARD CHAINING")
+print("====================================")
+
+for i in range(1, 6):
+
+    print("\n========== TEST CASE", i, "==========")
+
+    facts = read_facts()
+    rules = read_rules()
+
+    query = input("Enter query: ").strip()
+
+    forward_chain(facts, rules, query)
+
+print("\n====================================")
+print("ALL 5 TEST CASES COMPLETED")
+print("====================================")

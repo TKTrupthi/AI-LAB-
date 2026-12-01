@@ -1,0 +1,119 @@
+
+import heapq
+
+def a_star(graph, heuristic, start, goal):
+
+    if start not in graph:
+        print("Invalid start node!")
+        return
+
+    if goal not in graph:
+        print("Goal node does not exist!")
+        return
+
+    open_list = []
+    g = {node: float('inf') for node in graph}
+    parent = {node: None for node in graph}
+
+    g[start] = 0
+
+    heapq.heappush(open_list, (heuristic[start], start))
+
+    while open_list:
+
+        current_f, current = heapq.heappop(open_list)
+
+        if current_f > g[current] + heuristic[current]:
+            continue
+
+        if current == goal:
+
+            path = []
+            node = goal
+
+            while node is not None:
+                path.append(node)
+                node = parent[node]
+
+            path.reverse()
+
+            print("Optimal Path:", " -> ".join(path))
+            print("Total Cost:", g[goal])
+            return
+
+        for neighbour, cost in graph[current].items():
+
+            tentative_g = g[current] + cost
+
+            if tentative_g < g[neighbour]:
+
+                g[neighbour] = tentative_g
+                parent[neighbour] = current
+
+                f = tentative_g + heuristic[neighbour]
+
+                heapq.heappush(open_list, (f, neighbour))
+
+    print("No path exists!")
+
+
+# ================= MAIN PROGRAM =================
+
+# Base graph
+
+base_graph = {
+    'A': {'B': 1, 'C': 2, 'H': 7},
+    'B': {'D': 4, 'E': 6},
+    'C': {'F': 3, 'G': 2},
+    'D': {'E': 7},
+    'E': {},
+    'F': {'H': 1},
+    'G': {'H': 2},
+    'H': {}
+}
+
+base_heuristic = {
+    'A': 5, 'B': 3, 'C': 4, 'D': 2,
+    'E': 6, 'F': 3, 'G': 1, 'H': 0
+}
+
+# Test case 6 graph
+
+graph6 = {
+    'A': {'B': 2},
+    'B': {'A': 2},
+    'C': {}
+}
+
+heuristic6 = {
+    'A': 2,
+    'B': 1,
+    'C': 0
+}
+
+# Execute all 8 test cases
+
+for i in range(1, 9):
+
+    print("\n================================")
+    print("TEST CASE", i)
+    print("================================")
+
+    if i == 6:
+        graph = graph6
+        heuristic = heuristic6
+    else:
+        graph = base_graph
+        heuristic = base_heuristic
+
+    print("Available nodes:", list(graph.keys()))
+
+    # Get user input
+    start = input("Enter start node: ").upper()
+    goal = input("Enter goal node: ").upper()
+
+    print("\nResult:")
+
+    a_star(graph, heuristic, start, goal)
+
+print("\n========== ALL TEST CASES COMPLETED ==========")

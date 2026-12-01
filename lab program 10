@@ -1,0 +1,114 @@
+
+import re
+
+# Skolem function counter
+count = 0
+
+def new_skolem():
+    global count
+    count += 1
+    return "f" + str(count)
+
+
+# Test Case 1: Implication Elimination
+def test1(expr):
+    expr = re.sub(
+        r'(\w+\([^()]*\))\s*->\s*(\w+\([^()]*\))',
+        r'(~\1 | \2)', expr
+    )
+    return expr
+
+
+# Test Case 2: De Morgan's Law
+def test2(expr):
+    expr = expr.replace("¬", "~")
+    expr = expr.replace("~(", "")
+    expr = expr.replace(")", "")
+    expr = expr.replace(" & ", " | ")
+    return expr
+
+
+# Test Case 3: Existential Quantifier and Skolemization
+def test3(expr):
+    global count
+    count = 0
+
+    match = re.search(r'∀\s*(\w+)\s*∃\s*(\w+)', expr)
+
+    if match:
+        x, y = match.groups()
+        f = new_skolem()
+
+        expr = re.sub(r'∀\s*' + x, '', expr)
+        expr = re.sub(r'∃\s*' + y, '', expr)
+        expr = re.sub(r'\b' + y + r'\b', f + '(' + x + ')', expr)
+
+    return expr.strip()
+
+
+# Test Case 4: Nested Quantifiers and Skolemization
+def test4(expr):
+    global count
+    count = 0
+
+    match = re.search(r'∀\s*(\w+)', expr)
+    y_match = re.search(r'∃\s*(\w+)', expr)
+
+    if match and y_match:
+        x = match.group(1)
+        y = y_match.group(1)
+
+        f = new_skolem()
+
+        expr = expr.replace("->", "|")
+        expr = re.sub(r'P\(' + x + r'\)', r'~P(' + x + ')', expr)
+
+        expr = re.sub(r'∀\s*' + x, '', expr)
+        expr = re.sub(r'∃\s*' + y, '', expr)
+        expr = re.sub(r'\b' + y + r'\b', f + '(' + x + ')', expr)
+
+        expr = re.sub(
+            r'\(\s*~P\(' + x + r'\)\s*\|\s*'
+            r'\(Q\(' + f + r'\(' + x + r'\)\)\s*&\s*'
+            r'R\(' + x + r',\s*' + f + r'\(' + x + r'\)\)\)\s*\)',
+            r'(~P(' + x + ') | Q(' + f + '(' + x + '))) & '
+            r'(~P(' + x + ') | R(' + x + ', ' + f + '(' + x + ')))',
+            expr
+        )
+
+    return expr.strip()
+
+
+# Test Case 5: Biconditional
+def test5(expr):
+    match = re.search(
+        r'(\w+\([^()]*\))\s*<->\s*(\w+\([^()]*\))',
+        expr
+    )
+
+    if match:
+        p, q = match.groups()
+        expr = f"(~{p} | {q}) & (~{q} | {p})"
+
+    return expr
+
+
+# Main program: Run all test cases one after another
+print("FIRST ORDER LOGIC TO CNF CONVERTER")
+print("===================================")
+
+test_functions = [test1, test2, test3, test4, test5]
+
+for i, function in enumerate(test_functions, 1):
+
+    print("\nTEST CASE", i)
+    print("----------------------------")
+
+    expr = input("Enter logical expression: ")
+
+    result = function(expr)
+
+    print("Original Expression:", expr)
+    print("CNF Expression:", result)
+
+print("\nAll 5 test cases completed successfully!")

@@ -1,0 +1,87 @@
+
+def resolve(c1, c2):
+    resolvents = set()
+
+    for literal in c1:
+        opposite = "~" + literal if not literal.startswith("~") else literal[1:]
+
+        if opposite in c2:
+            new_clause = (c1 - {literal}) | (c2 - {opposite})
+
+            # Remove tautological clauses
+            if not any(
+                ("~" + x if not x.startswith("~") else x[1:])
+                in new_clause
+                for x in new_clause
+            ):
+                resolvents.add(frozenset(new_clause))
+
+    return resolvents
+
+
+def resolution(kb, query):
+    clauses = set()
+
+    # Convert KB statements into CNF clauses
+    for statement in kb:
+        statement = statement.replace(" ", "")
+
+        if "->" in statement:
+            a, b = statement.split("->")
+            clauses.add(frozenset(["~" + a, b]))
+
+        elif "|" in statement:
+            a, b = statement.split("|")
+            clauses.add(frozenset([a, b]))
+
+        else:
+            clauses.add(frozenset([statement]))
+
+    # Add negation of query
+    if query.startswith("~"):
+        negated_query = query[1:]
+    else:
+        negated_query = "~" + query
+
+    clauses.add(frozenset([negated_query]))
+
+    # Apply resolution
+    while True:
+        new_clauses = set()
+        clause_list = list(clauses)
+
+        for i in range(len(clause_list)):
+            for j in range(i + 1, len(clause_list)):
+                resolvents = resolve(
+                    clause_list[i], clause_list[j]
+                )
+
+                for clause in resolvents:
+                    if len(clause) == 0:
+                        print("\nPROVED")
+                        return
+
+                    if clause not in clauses:
+                        new_clauses.add(clause)
+
+        if not new_clauses:
+            print("\nNOT PROVED")
+            return
+
+        clauses.update(new_clauses)
+
+
+# Main program
+print("PROPOSITIONAL LOGIC RESOLUTION")
+
+n = int(input("Enter number of KB statements: "))
+
+kb = []
+
+for i in range(n):
+    statement = input("Enter KB statement " + str(i + 1) + ": ")
+    kb.append(statement)
+
+query = input("Enter the query: ")
+
+resolution(kb, query)

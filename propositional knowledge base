@@ -1,0 +1,70 @@
+
+from itertools import product
+
+def evaluate(expr, values):
+    expr = expr.strip()
+
+    if expr in values:
+        return values[expr]
+
+    if expr.startswith("NOT "):
+        return not evaluate(expr[4:], values)
+
+    if " AND " in expr:
+        a, b = expr.split(" AND ", 1)
+        return evaluate(a, values) and evaluate(b, values)
+
+    if " OR " in expr:
+        a, b = expr.split(" OR ", 1)
+        return evaluate(a, values) or evaluate(b, values)
+
+    if " -> " in expr:
+        a, b = expr.split(" -> ", 1)
+        return (not evaluate(a, values)) or evaluate(b, values)
+
+    if " IFF " in expr:
+        a, b = expr.split(" IFF ", 1)
+        return evaluate(a, values) == evaluate(b, values)
+
+    return False
+
+
+def check_entailment(kb, query):
+    symbols = set()
+
+    for expr in kb + [query]:
+        for word in expr.replace("(", "").replace(")", "").split():
+            if word not in ["AND", "OR", "NOT", "->", "IFF"]:
+                symbols.add(word)
+
+    symbols = sorted(symbols)
+
+    for combination in product([False, True],
+                               repeat=len(symbols)):
+
+        values = dict(zip(symbols, combination))
+
+        kb_true = all(evaluate(expr, values) for expr in kb)
+
+        if kb_true and not evaluate(query, values):
+            print("\nNOT ENTAILED")
+            print("Counterexample:", values)
+            return
+
+    print("\nENTAILED")
+
+
+# Main program
+print("PROPOSITIONAL LOGIC ENTAILMENT CHECKER")
+
+n = int(input("Enter number of KB statements: "))
+
+kb = []
+
+for i in range(n):
+    statement = input(f"Enter KB statement {i+1}: ").upper()
+    kb.append(statement)
+
+query = input("Enter the query: ").upper()
+
+check_entailment(kb, query)

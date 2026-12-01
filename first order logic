@@ -1,0 +1,144 @@
+
+import re
+
+# Check whether a term is a variable
+def is_variable(term):
+    return term.islower() and "(" not in term
+
+
+# Parse a term into function name and arguments
+def parse(term):
+    term = term.strip()
+
+    if "(" not in term:
+        return term, []
+
+    name = term[:term.index("(")]
+    inside = term[term.index("(") + 1:-1]
+
+    args = []
+    depth = 0
+    start = 0
+
+    for i, ch in enumerate(inside):
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        elif ch == "," and depth == 0:
+            args.append(inside[start:i].strip())
+            start = i + 1
+
+    if inside.strip():
+        args.append(inside[start:].strip())
+
+    return name, args
+
+
+# Apply substitution
+def apply_substitution(term, theta):
+    if is_variable(term) and term in theta:
+        return apply_substitution(theta[term], theta)
+
+    if "(" not in term:
+        return term
+
+    name, args = parse(term)
+
+    new_args = [
+        apply_substitution(arg, theta) for arg in args
+    ]
+
+    return name + "(" + ", ".join(new_args) + ")"
+
+
+# Occurs check
+def occurs(variable, term, theta):
+    term = apply_substitution(term, theta)
+
+    if variable == term:
+        return True
+
+    if "(" not in term:
+        return False
+
+    name, args = parse(term)
+
+    for arg in args:
+        if occurs(variable, arg, theta):
+            return True
+
+    return False
+
+
+# Unification algorithm
+def unify(expression1, expression2):
+    theta = {}
+    equations = [(expression1, expression2)]
+
+    while equations:
+        s, t = equations.pop(0)
+
+        s = apply_substitution(s, theta)
+        t = apply_substitution(t, theta)
+
+        if s == t:
+            continue
+
+        elif is_variable(s):
+            if occurs(s, t, theta):
+                return None
+
+            theta[s] = t
+
+        elif is_variable(t):
+            if occurs(t, s, theta):
+                return None
+
+            theta[t] = s
+
+        else:
+            name1, args1 = parse(s)
+            name2, args2 = parse(t)
+
+            if name1 != name2 or len(args1) != len(args2):
+                return None
+
+            equations.extend(zip(args1, args2))
+
+    # Apply final substitutions
+    for key in theta:
+        theta[key] = apply_substitution(theta[key], theta)
+
+    return theta
+
+
+# Main program
+print("===== FIRST ORDER LOGIC UNIFICATION =====")
+
+exp1 = input("Enter Expression 1: ")
+exp2 = input("Enter Expression 2: ")
+
+result = unify(exp1, exp2)
+
+if result is None:
+    print("\nFAILURE")
+    print("Unification is not possible.")
+
+elif len(result) == 0:
+    print("\nMGU: {}")
+    print("Unification successful.")
+
+else:
+    print("\nMGU: ", end="")
+    print("{", end="")
+
+    items = []
+
+    for variable, value in result.items():
+        items.append(variable + " / " + value)
+
+    print(", ".join(items), end="")
+    print("}")
+
+    print("Result: Unification successful.")
